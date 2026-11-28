@@ -1,0 +1,92 @@
+/*
+ * Design tokens. The contrast ratios below are enforced by
+ * tests/contrast.test.ts.
+ */
+
+:root {
+  /* Type families */
+  --font-sans:
+    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Type scale — 1.25 major third */
+  --step--1: 0.8125rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3125rem;
+  --step-2: 1.625rem;
+  --step-3: clamp(2rem, 1.6rem + 1.8vw, 2.5rem);
+  --step-4: clamp(2.25rem, 1.7rem + 2.4vw, 3rem);
+  --step-data: clamp(2.5rem, 2rem + 2.5vw, 3.5rem);
+
+  --leading-body: 1.6;
+  --leading-tight: 1.15;
+  --leading-flat: 1;
+
+  --measure: 66ch;
+
+  /* Space — 4px base */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* Layout */
+  --width-prose: 42rem;
+  --width-wide: 70rem;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --radius-0: 0;
+  --radius-1: 2px;
+
+  /* Motion */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /*
+   * Heatmap bins — truncated viridis, 6 discrete steps.
+   * Kept here because the legend and any CSS fallback need them.
+   */
+  --bin-1: #3b528b;
+  --bin-2: #31688e;
+  --bin-3: #21918c;
+  --bin-4: #27ad81;
+  --bin-5: #5ec962;
+  --bin-6: #fde725;
+  --bin-ink-light: #ffffff;
+  --bin-ink-dark: #0d0f12;
+
+  /*
+   * Colour — light only. The site does not follow the system
+   * preference and has no dark theme: the palette below is the whole of it,
+   * and there is no `prefers-color-scheme` block by design.
+   *
+   * A warm cream rather than a cool near-white.
+   * Every ratio below is verified against the WCAG floors in
+   * tests/contrast.test.ts — `line-strong` in particular had to be darkened
+   * from the first draft, which failed the 3:1 non-text minimum.
+   *
+   * `--board` stays dark: it is the visualisation ground, not a page surface.
+   */
+  --surface-0: #f4f1ea;
+  --surface-1: #ece7dc;
+  --surface-2: #e1dacb;
+  --line: #d3c9b4;
+  --line-strong: #7d7157;
+  --text-0: #1f1b14;
+  --text-1: #55503f;
+  --text-2: #645d47;
+  --focus: #1f1b14;
+  --board: #0d0f12;
+
+  /*
+   * Pins form controls, scrollbars and other UA-painted chrome to light too,
+   * so a visitor whose OS is set to dark does not get dark widgets on a cream
+   * page.
+   */
+  color-scheme: light;
+}

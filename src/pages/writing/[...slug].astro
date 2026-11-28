@@ -1,0 +1,1697 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Mark from '../../components/Mark.astro';
+import AgentLeap from '../../components/AgentLeap.astro';
+import { TRACKS } from '../../tracks';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog')).filter((post) => !post.data.hidden);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+
+/*
+ * Only h2 and h3 carry an article's structure — h4 and below are detail, and
+ * listing them turns the aside into a second article. Astro has already given
+ * every heading an id, so an entry needs nothing but a link.
+ *
+ * Below three headings there is nothing to navigate: the shape of the page is
+ * visible from one scroll, and a two-item list is furniture.
+ */
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = toc.length >= 3;
+
+// Send readers back to the track this post belongs to, not a generic index.
+const track = TRACKS.find((t) => t.id === post.data.track);
+
+/*
+ * Month and year, no day. A post is dated to when its work happened, and for
+ * older work the day is false precision — the CS-VAE post's day came from a
+ * PDF's compile timestamp. The `datetime` attribute still carries the full
+ * date for machines.
+ */
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  year: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+---
+
+<BaseLayout title={post.data.title} description={post.data.summary}>
+  {/*
+    Outside `.layout`, not inside the article. The figure runs the full width of
+    the viewport, and the only element in the chain that is actually centred on
+    the viewport is the shell — the article column is left-aligned within it, so
+    breaking out from in there lands the band off-centre. As a direct child of
+    the shell it can escape symmetrically, and it can never become a stray grid
+    item when the contents rail is present.
+  */}
+  {post.data.viz === 'agent-leap' && <AgentLeap />}
+  <div class:list={['layout', showToc && 'layout--toc']}>
+    <article class="post">
+      <header class="post__head">
+        <h1>{post.data.title}</h1>
+        <div class="post__meta">
+          <time datetime={post.data.date.toISOString()}>
+            {dateFormat.format(post.data.date)}
+          </time>
+          {
+            post.data.tags.length > 0 && (
+              <ul class="post__tags" role="list">
+                <li class="visually-hidden">Tags:</li>
+                {post.data.tags.map((tag) => (
+                  <li>{tag}</li>
+                ))}
+              </ul>
+            )
+          }
+        </div>
+        {
+          post.data.repo && (
+            <p class="post__repo">
+              <a href={post.data.repo} target="_blank" rel="noopener">
+                Source repository
+                <span class="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            </p>
+          )
+        }
+      </header>
+
+      <div class="post__body">
+        <Content />
+      </div>
+
+      {
+        post.data.paper && (
+          <aside class="citation" aria-labelledby="citation-label">
+            <Mark name={post.data.paper.mark} />
+            <div>
+              <p class="citation__label" id="citation-label">
+                {post.data.paper.label ?? 'Publication'}
+              </p>
+              <p class="citation__title">{post.data.paper.title}</p>
+              {post.data.paper.authors && (
+                <p class="citation__authors">{post.data.paper.authors}</p>
+              )}
+              <p class="citation__venue">
+                {[post.data.paper.venue, post.data.paper.year].filter(Boolean).join(' · ')}
+              </p>
+              {/*
+                The reference apparatus opens in a new tab: a paper, a talk or
+                a codebase is something a reader consults alongside the article
+                rather than instead of it.
+
+                `rel="noopener"` is belt-and-braces — browsers imply it for
+                `target="_blank"` now — and the visually-hidden note is how a
+                screen reader learns the tab will change, since the site
+                uses no appended arrows and the affordance therefore cannot
+                be a visual one.
+              */}
+              {post.data.paper.url && (
+                <p class="citation__link">
+                  <a href={post.data.paper.url} target="_blank" rel="noopener">
+                    Read the paper
+                    <span class="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                </p>
+              )}
+              {post.data.paper.talk && (
+                <p class="citation__link">
+                  <a href={post.data.paper.talk} target="_blank" rel="noopener">
+                    Watch the talk
+                    <span class="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                </p>
+              )}
+            </div>
+          </aside>
+        )
+      }
+    </article>
+
+    {
+      track && (
+        <p class="post__back">
+          <a href={`/${track.id}/`}>Back to {track.title}</a>
+        </p>
+      )
+    }
+
+    {
+      showToc && (
+        <nav class="toc" aria-labelledby="toc-label">
+          <p class="toc__label" id="toc-label">
+            Contents
+          </p>
+          <ul class="toc__list" role="list">
+            {toc.map((heading) => (
+              <li class:list={['toc__item', heading.depth === 3 && 'toc__item--sub']}>
+                <a href={`#${heading.slug}`}>{heading.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  /*
+   * The article column, and with it every figure in the article — nothing here
+   * breaks out of it, so this one number sets both.
+   *
+   * A rem rather than `--measure`: that token is 66ch, and `ch` resolves
+   * against each element's own font size, so it means 561px on body text and
+   * 1320px on an h1. A fixed width is the only way the column and the figures
+   * can be relied on to agree.
+   */
+  .post {
+    max-width: var(--width-prose);
+  }
+
+  /*
+   * Contents rail. Desktop only, by design: it lives in space that only exists
+   * once the viewport is wider than the reading measure, and on a phone a list
+   * of four links above the article is worse than no list at all. Below the
+   * breakpoint the whole nav is simply not painted, and the page is byte-for-
+   * byte what it was before.
+   *
+   * The breakpoint is set by arithmetic, not taste: the shell leaves about
+   * 62rem of content at a 66rem viewport, and the measure plus the gap plus
+   * the rail asks for about 55rem.
+   */
+  @media (min-width: 66rem) {
+    .layout--toc {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 14rem;
+      column-gap: var(--space-8);
+      /*
+       * Not `stretch`: a rail stretched to the article's height has nowhere to
+       * travel, and sticky would do nothing. Sized to its content, it sticks
+       * against the grid container instead — which is as tall as the article.
+       */
+      align-items: start;
+    }
+
+    /* The article and its back-link stay one column; the rail sits beside them. */
+    .layout--toc .post,
+    .layout--toc .post__back {
+      grid-column: 1;
+    }
+
+    .layout--toc .toc {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      top: var(--space-6);
+    }
+  }
+
+  .toc {
+    display: none;
+  }
+
+  @media (min-width: 66rem) {
+    .toc {
+      display: block;
+      /* Aligns the rail's first line with the article title's cap height. */
+      padding-top: var(--space-2);
+      border-left: 1px solid var(--line);
+      padding-left: var(--space-5);
+      font-size: var(--step--1);
+    }
+  }
+
+  .toc__label {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+
+  .toc__list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-4);
+  }
+
+  .toc__item + .toc__item {
+    margin-top: var(--space-3);
+  }
+
+  .toc__item--sub {
+    padding-left: var(--space-4);
+  }
+
+  .toc__item a {
+    color: var(--text-1);
+    text-wrap: pretty;
+  }
+
+  .toc__item a:hover {
+    color: var(--text-0);
+  }
+
+  .post__head {
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3) var(--space-5);
+    margin-top: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .post__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    list-style: none;
+    padding: 0;
+  }
+
+  .post__repo {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+  }
+
+  /* Vertical rhythm for prose comes from the space scale, not from margins
+     invented per element. */
+  .post__body :global(> * + *) {
+    margin-top: var(--space-5);
+  }
+
+  .post__body :global(h2) {
+    margin-top: var(--space-7);
+  }
+
+  .post__body :global(h3) {
+    margin-top: var(--space-6);
+  }
+
+  /* Jumping from the rail should not land a heading flush against the top. */
+  .post__body :global(h2),
+  .post__body :global(h3) {
+    scroll-margin-top: var(--space-6);
+  }
+
+  .post__body :global(ul),
+  .post__body :global(ol) {
+    padding-left: var(--space-5);
+  }
+
+  .post__body :global(li + li) {
+    margin-top: var(--space-2);
+  }
+
+  /*
+   * Figures lifted out of a paper. Markdown image syntax rather than a raw
+   * <figure>, because that is what Astro's image pipeline sees — it emits
+   * WebP at a third of the PNG's weight, with width and height set so the
+   * page does not jump as they load.
+   *
+   * `multiply` is what keeps them off a white card. These plots were saved by
+   * matplotlib on an opaque white ground, which on cream reads as a pasted-in
+   * rectangle. Multiplied against the page, white resolves to exactly the
+   * page colour and disappears; the ink stays. Colours warm very slightly —
+   * the blue moves by about two values per channel — which is the price of
+   * the plot sitting on the page instead of in a box.
+   */
+  /*
+   * Figures sit at the article column's width — they never break out of it.
+   * An earlier version let them grow into the gap beside the contents rail,
+   * which made them larger but left the right edge ragged against the prose.
+   * The column was widened instead, which lifts the text and the figures
+   * together.
+   *
+   * The width rule alone assumed a wide figure. The paper plots that started
+   * this are 1.7:1 to 3.6:1, so at the column's 672px they land between 189px
+   * and 386px tall. A single square panel lifted out of a multi-panel figure
+   * is nearer 1:1, and at full column width it ran 637px — most of a screen
+   * for one scatter plot. Hence the height cap: 26rem clears the tallest
+   * existing figure by 30px, so wide plots still fill the column exactly as
+   * before and only the tall ones are pulled in, centred.
+   */
+
+
+  .post__body :global(p:has(> img)) {
+    margin-top: var(--space-6);
+  }
+
+  .post__body :global(img) {
+    /*
+     * Both dimensions auto, so the two maxima scale the figure rather than
+     * distort it. Astro emits width/height attributes; leaving width to those
+     * makes it a specified width, and the height cap then squashes the plot
+     * instead of shrinking it.
+     */
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 26rem;
+    display: block;
+    margin-inline: auto;
+    mix-blend-mode: multiply;
+  }
+
+  /* The italic line following a figure is its caption. */
+  .post__body :global(p:has(> img) + p) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  /*
+   * A figure the prose runs alongside, rather than one the prose stops for.
+   * Wrap the markdown image and its caption in <div class="figure-float"> —
+   * blank lines inside the div keep both going through the markdown pipeline.
+   *
+   * The float is set in the column's own units so the text beside it keeps a
+   * readable measure: at 46% the remaining channel is still ~340px, about 45
+   * characters, which is the narrowest that reads comfortably here. The image
+   * rule above centres figures in the column, so it is overridden — inside a
+   * float the figure fills its box and hangs on the left margin.
+   */
+  .post__body :global(.figure-float) {
+    float: left;
+    width: 46%;
+    margin: var(--space-2) var(--space-5) var(--space-3) 0;
+  }
+
+  .post__body :global(.figure-float p:has(> img)) {
+    margin-top: 0;
+  }
+
+  .post__body :global(.figure-float img) {
+    width: 100%;
+    max-height: none;
+    margin-inline: 0;
+  }
+
+  /* Headings never wrap around a figure. */
+  .post__body :global(h2) {
+    clear: both;
+  }
+
+  .post__body :global(p:has(> img) + p em) {
+    font-style: normal;
+  }
+
+  .post__body :global(blockquote) {
+    border-left: 2px solid var(--line-strong);
+    padding-left: var(--space-4);
+    color: var(--text-1);
+  }
+
+  /*
+   * A collapsible aside — the maths of a section, folded away by default so the
+   * argument reads straight through for anyone who does not want it.
+   *
+   * `<details>` and nothing else: the disclosure behaviour is native, so this
+   * works with the site's `script-src 'self'` and zero JavaScript, and
+   * find-in-page still opens the fold to reach what is inside it.
+   */
+  .post__body :global(details.formal) {
+    margin-block: var(--space-6);
+  }
+
+  .post__body :global(details.formal > summary) {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    width: fit-content;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-1);
+    /* Both spellings are needed: WebKit still ships the pseudo-element. */
+    list-style: none;
+  }
+
+  .post__body :global(details.formal > summary::-webkit-details-marker) {
+    display: none;
+  }
+
+  /*
+   * The site has no icon set and no colour accents, so the affordance is a
+   * mono +/− — the same character pair in the same face as the label, which is
+   * also why it does not shift the text when it flips.
+   */
+  .post__body :global(details.formal > summary::before) {
+    content: '+';
+    color: var(--text-2);
+  }
+
+  .post__body :global(details.formal[open] > summary::before) {
+    content: '\2212';
+  }
+
+  .post__body :global(details.formal > summary:hover) {
+    color: var(--text-0);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: var(--line-strong);
+  }
+
+  /*
+   * The prose rhythm above is set on `.post__body`'s direct children only, and
+   * nothing inside the fold or inside a definition is one. Restate it here —
+   * tighter within a definition, where the statement and its equation are one
+   * thought rather than two.
+   */
+  .post__body :global(details.formal > * + *) {
+    margin-top: var(--space-5);
+  }
+
+  .post__body :global(details.formal > summary + *) {
+    margin-top: var(--space-6);
+  }
+
+  .post__body :global(.def > * + *) {
+    margin-top: var(--space-4);
+  }
+
+  /*
+   * Theorem environment. A definition is set off from the prose the way this
+   * site sets off anything else: a hairline above and below and room to
+   * breathe. No box, no tint, no left bar — a left bar is the blockquote's
+   * job, and a definition is not a quotation.
+   *
+   * The run-in "**Definition n (Name).**" label is written in the markdown
+   * rather than generated, so the numbering is visible where the prose is
+   * edited and cannot silently renumber itself.
+   */
+  .post__body :global(.def) {
+    margin-block: var(--space-6);
+    padding-block: var(--space-5);
+    border-block: 1px solid var(--line);
+  }
+
+  /* The rules already separate it; the paragraph gap would double the top. */
+  .post__body :global(.def > *:first-child) {
+    margin-top: 0;
+  }
+
+  /*
+   * The figure sits directly on the page ground — no frame, no fill, no
+   * surface step. The marks beside listing entries get a bordered plate
+   * because they are labels; this is a reading of data, and a box around it
+   * would read as a widget pasted into the article.
+   */
+  .post__body :global(.def__figure) {
+    margin-top: var(--space-6);
+    margin-inline: auto;
+    /* Wider than this and it stops reading as a diagram beside an argument. */
+    max-width: 20rem;
+  }
+
+  .post__body :global(.def__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .post__body :global(.reliability) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Structure the eye should read past: the frame of reference, not the data. */
+  .post__body :global(.rd-axis line) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.rd-diagonal) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  /* The measured curve is the one thing drawn at full text weight. */
+  .post__body :global(.rd-curve) {
+    fill: none;
+    stroke: var(--text-0);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Filled with the page ground so each bin punches through the line. */
+  .post__body :global(.rd-point circle) {
+    fill: var(--surface-0);
+    stroke: var(--text-0);
+    stroke-width: 2;
+  }
+
+  .post__body :global(.rd-gap line) {
+    stroke: var(--text-1);
+    stroke-width: 1;
+  }
+
+  /*
+   * Sizes are in viewBox units, not screen pixels. The 300-unit square is drawn
+   * at roughly 320px, so these land near their face value — but they scale with
+   * the figure, so changing its max-width changes the label size too.
+   */
+  .post__body :global(.reliability text) {
+    font-family: var(--font-mono);
+    fill: var(--text-2);
+    font-size: 11px;
+  }
+
+  .post__body :global(.rd-gap-label) {
+    fill: var(--text-1);
+  }
+
+  .post__body :global(.rd-region) {
+    font-size: 10px;
+  }
+
+  .post__body :global(.rd-tick) {
+    font-size: 10px;
+  }
+
+  .post__body :global(.rd-tick text) {
+    text-anchor: middle;
+  }
+
+  .post__body :global(.rd-tick--y) {
+    text-anchor: end;
+  }
+
+  /*
+   * Cross-dataset small multiples. Same principle as .def__figure — drawn on
+   * the page ground, no plate — but it is a reading of a whole result rather
+   * than a diagram beside an argument, so it takes the full article column.
+   *
+   * The three series colours are Okabe-Ito. The site's own warm palette was
+   * tried first and fails the chroma floor on cream: muted slate/sienna/olive
+   * measure below 0.1 chroma and read as three greys. These are the only set
+   * checked that passes lightness, chroma, CVD separation (worst adjacent pair
+   * ΔE 11.0 deutan) and 3:1 contrast against --surface-0. Shape carries the
+   * same distinction, so identity never rests on colour alone.
+   */
+  .post__body :global(.xd__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.xd__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .post__body :global(.xdomain) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .post__body :global(.xd-axis line) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.xd-tick line) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.xd-diagonal) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  /* A ring of page ground so overlapping markers stay countable. */
+  .post__body :global(.xd-mark) {
+    stroke: var(--surface-0);
+    stroke-width: 1.5;
+  }
+
+  .post__body :global(.xd-x line) {
+    stroke-width: 2.1;
+    stroke-linecap: round;
+  }
+
+  .post__body :global(.xd-chase) {
+    fill: #0072b2;
+  }
+  .post__body :global(.xd-drive) {
+    fill: none;
+  }
+  .post__body :global(.xd-drive line) {
+    stroke: #d55e00;
+  }
+  .post__body :global(.xd-fives) {
+    fill: #009e73;
+  }
+
+  .post__body :global(.xdomain text) {
+    font-family: var(--font-mono);
+    fill: var(--text-2);
+    font-size: 11px;
+  }
+
+  .post__body :global(.xd-panel-title) {
+    font-family: var(--font-sans);
+    fill: var(--text-0);
+    font-size: 14px;
+    font-weight: 600;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.xd-legend-label) {
+    fill: var(--text-1);
+  }
+
+  .post__body :global(.xd-ticklabel) {
+    font-size: 10px;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.xd-ticklabel--y) {
+    text-anchor: end;
+  }
+
+  .post__body :global(.xd-pointlabel) {
+    font-size: 10px;
+    fill: var(--text-1);
+  }
+
+  .post__body :global(.xd-axis-title) {
+    fill: var(--text-1);
+    font-size: 12px;
+    text-anchor: middle;
+  }
+
+  /*
+   * Covid report figures, redrawn from the report's own data so they wear the
+   * site's type and palette instead of matplotlib's defaults. The structure is
+   * reproduced exactly as published, including the dual and triple y-axes.
+   *
+   * Wave colours keep the original's hue families (blue / red / green /
+   * purple) in validated steps: the published version used saturated red and
+   * green side by side, which is the standard red-green CVD failure.
+   */
+  .post__body :global(.cv__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.cv__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .post__body :global(.cv-fig) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .post__body :global(.cv-axis line),
+  .post__body :global(.cv-tick line) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.cv-mark circle) {
+    stroke: none;
+  }
+
+  .post__body :global(.cv-between circle) {
+    fill: #8a8378;
+    opacity: 0.75;
+  }
+  .post__body :global(.cv-w1 circle) {
+    fill: #0072b2;
+  }
+  .post__body :global(.cv-w2 circle) {
+    fill: #d55e00;
+  }
+  .post__body :global(.cv-w3 circle) {
+    fill: #009e73;
+  }
+  .post__body :global(.cv-w4 circle) {
+    fill: #9b4f96;
+  }
+
+  .post__body :global(.cv-fig text) {
+    font-family: var(--font-mono);
+    fill: var(--text-2);
+    font-size: 11px;
+  }
+
+  .post__body :global(.cv-title) {
+    font-family: var(--font-sans);
+    fill: var(--text-0);
+    font-size: 13px;
+    font-weight: 600;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.cv-ticklabel) {
+    font-size: 10px;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.cv-ticklabel--y) {
+    text-anchor: end;
+  }
+
+  .post__body :global(.cv-legend-title) {
+    fill: var(--text-1);
+    font-size: 10px;
+  }
+
+  .post__body :global(.cv-legend) {
+    font-size: 10px;
+  }
+
+  .post__body :global(.cv-axis-title) {
+    fill: var(--text-1);
+    font-size: 12px;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.cv-ticklabel--r) {
+    text-anchor: start;
+  }
+
+  .post__body :global(.cv-line) {
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .post__body :global(.cv-inc) {
+    stroke: #0072b2;
+  }
+  .post__body :global(.cv-icu) {
+    stroke: #d55e00;
+  }
+  .post__body :global(.cv-pos) {
+    stroke: #009e73;
+  }
+
+  /* Vaccination milestones: dotted verticals, as in the published figure. */
+  .post__body :global(.cv-milestone) {
+    stroke-width: 1.2;
+    stroke-dasharray: 2 3;
+  }
+  .post__body :global(.cv-ms1) {
+    stroke: #e69f00;
+  }
+  .post__body :global(.cv-ms2) {
+    stroke: #9b4f96;
+  }
+  .post__body :global(.cv-ms3) {
+    stroke: #009e73;
+  }
+
+  .post__body :global(.cv-year) {
+    font-size: 9px;
+  }
+
+  .post__body :global(.cv-small) {
+    font-size: 9px;
+  }
+
+  /*
+   * The dataset examples. The labels were baked into the source PNG in its own
+   * sans face; lifting them out and setting them here puts them in the site's
+   * mono, the same face every other data label on the page wears. The columns
+   * are even in the source image, so a six-track grid lands each label over its
+   * own panel without per-column offsets.
+   */
+  .post__body :global(.fundus__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.fundus__labels) {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .post__body :global(.fundus__labels li) {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.25;
+    color: var(--text-1);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* The image arrives wrapped in a paragraph by the markdown pipeline. */
+  .post__body :global(.fundus__figure p:has(> img)) {
+    margin: 0;
+  }
+
+  .post__body :global(.fundus__figure img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-inline: 0;
+  }
+
+  .post__body :global(.rd-axis-label) {
+    fill: var(--text-1);
+    text-anchor: middle;
+  }
+
+  /*
+   * Maths is rendered to MathML at build time (see astro.config.mjs). Display
+   * equations arrive as an inline `<span class="katex">` around a
+   * `<math display="block">`, so the span has to be told it is a block before
+   * the centring below can apply. A long equation scrolls inside its own line
+   * rather than pushing the page sideways.
+   */
+  .post__body :global(.katex:has(math[display='block'])) {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: var(--space-2);
+  }
+
+  .post__body :global(math[display='block']) {
+    margin-inline: auto;
+  }
+
+  /*
+   * The reference the article is written around. Set off from the prose by a
+   * rule and the same left-hand mark the listings use, so it reads as a record
+   * rather than a closing paragraph — mono for the label and the venue, sans
+   * for the title, which is the one line meant to be read as text.
+   */
+  .citation {
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 3.25rem 1fr;
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .citation__label {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .citation__title {
+    margin-top: var(--space-2);
+    font-size: var(--step-0);
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+
+  .citation__authors {
+    margin-top: var(--space-1);
+    font-size: var(--step--1);
+    color: var(--text-1);
+  }
+
+  .citation__venue {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .citation__link {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+  }
+
+  /* Consecutive links group together rather than reading as separate blocks. */
+  .citation__link + .citation__link {
+    margin-top: var(--space-2);
+  }
+
+  /*
+   * A float needs a column to float in. Below this width there isn't one —
+   * the text beside it would drop under 30 characters — so it becomes an
+   * ordinary full-width figure again.
+   */
+  @media (max-width: 40rem) {
+    .post__body :global(.figure-float) {
+      float: none;
+      width: auto;
+      margin: var(--space-6) 0 0;
+    }
+  }
+
+  /* Matches the entry mark's narrow-screen column so the two stay in step. */
+  @media (max-width: 40rem) {
+    .citation {
+      grid-template-columns: 2.5rem 1fr;
+      gap: var(--space-3);
+    }
+  }
+
+  .post__back {
+    margin-top: var(--space-8);
+    font-size: var(--step--1);
+  }
+
+  /*
+   * Tables in post bodies. Numbers right-aligned in tabular figures, the
+   * label column left; one strong rule under the header and one closing
+   * the body, hairlines between rows. No plate, same as the figures.
+   */
+  .post__body :global(table) {
+    border-collapse: collapse;
+    margin: var(--space-5) auto;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post__body :global(th),
+  .post__body :global(td) {
+    padding: 0.45em 1.2em;
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post__body :global(th) {
+    font-weight: 600;
+    color: var(--text-0);
+    vertical-align: bottom;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .post__body :global(th:first-child),
+  .post__body :global(td:first-child) {
+    text-align: left;
+    padding-left: 0;
+    color: var(--text-1);
+  }
+
+  .post__body :global(tbody tr:last-child td) {
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  /* The italic paragraph right after a table is its caption, as for figures. */
+  .post__body :global(table + p > em:only-child) {
+    display: block;
+    margin-top: calc(-1 * var(--space-3));
+    font-size: var(--step--1);
+    font-style: normal;
+    line-height: 1.45;
+    color: var(--text-2);
+    text-align: center;
+  }
+
+  /* Microbiome post: two inline plots. */
+  .post__body :global(.mb__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.mb__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .post__body :global(.mb-fig) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .post__body :global(.mb-fig text) {
+    font-family: var(--font-mono);
+    fill: var(--text-2);
+    font-size: 11px;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.mb-fig .mb-title) {
+    font-family: var(--font-sans);
+    fill: var(--text-0);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .post__body :global(.mb-axis line),
+  .post__body :global(.mb-ticks line) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.mb-fig .mb-tick) {
+    font-size: 10px;
+  }
+
+  .post__body :global(.mb-fig .mb-tick--y) {
+    text-anchor: end;
+  }
+
+  .post__body :global(.mb-fig .mb-axis-title) {
+    fill: var(--text-1);
+    font-size: 11px;
+  }
+
+  .post__body :global(.mb-fig .mb-cat) {
+    fill: var(--text-1);
+    font-size: 11px;
+  }
+
+  .post__body :global(.mb-curve) {
+    fill: none;
+    stroke: var(--text-0);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+
+  .post__body :global(.mb-band) {
+    fill: #6a84a0;
+    opacity: 0.12;
+  }
+
+  .post__body :global(.mb-guide) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .post__body :global(.mb-dot) {
+    fill: var(--text-0);
+  }
+
+  .post__body :global(.mb-fig .mb-note) {
+    fill: var(--text-1);
+    font-size: 11px;
+    text-anchor: start;
+  }
+
+  .post__body :global(.mb-fig .mb-note--band) {
+    text-anchor: end;
+  }
+
+  .post__body :global(.mb-whisker) {
+    stroke: #6a84a0;
+    stroke-width: 1;
+  }
+
+  .post__body :global(.mb-box) {
+    fill: #6a84a0;
+    fill-opacity: 0.22;
+    stroke: #6a84a0;
+    stroke-width: 1.2;
+  }
+
+  .post__body :global(.mb-median) {
+    stroke: var(--text-0);
+    stroke-width: 2;
+  }
+
+  .post__body :global(.mb-flier) {
+    fill: none;
+    stroke: #6a84a0;
+    stroke-width: 1.2;
+  }
+
+  .post__body :global(.mb-arrowhead) {
+    fill: var(--line-strong);
+  }
+
+  /* Manifold sketch in the microbiome post. */
+  .post__body :global(.mf-manifold) {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+    stroke-linecap: round;
+  }
+
+  .post__body :global(.mf-dots circle),
+  .post__body :global(.mf-dot) {
+    fill: #6a84a0;
+    opacity: 0.6;
+  }
+
+  .post__body :global(.mf-sheet) {
+    fill: #6a84a0;
+    fill-opacity: 0.09;
+    stroke: none;
+  }
+
+  .post__body :global(.mf-edge) {
+    stroke: var(--line-strong);
+    stroke-width: 0.9;
+    opacity: 0.7;
+  }
+
+  .post__body :global(.mf-edge--ruling) {
+    opacity: 0.35;
+  }
+
+  .post__body :global(.mf-geo) {
+    fill: none;
+    stroke: #c68b60;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+
+  .post__body :global(.mf-geo--long) {
+    stroke-width: 1.3;
+    opacity: 0.55;
+  }
+
+  .post__body :global(.mf-euclid) {
+    stroke: var(--text-0);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 3;
+  }
+
+  .post__body :global(.mf-euclid--faint) {
+    opacity: 0.35;
+  }
+
+  .post__body :global(.mf-point) {
+    fill: var(--surface-0);
+    stroke: var(--text-0);
+    stroke-width: 1.6;
+  }
+
+  .post__body :global(.mf-fig .mf-label) {
+    fill: var(--text-0);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .post__body :global(.mf-fig .mf-legend text) {
+    text-anchor: start;
+    fill: var(--text-1);
+    font-size: 11px;
+  }
+
+  /* Latent-space post: three inline diagrams. */
+  .post__body :global(.ls__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.ls__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .post__body :global(.ls-fig) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .post__body :global(.ls-fig text) {
+    font-family: var(--font-mono);
+    fill: var(--text-2);
+    font-size: 11px;
+    text-anchor: middle;
+  }
+
+  .post__body :global(.ls-fig .ls-title) {
+    font-family: var(--font-sans);
+    fill: var(--text-0);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .post__body :global(.ls-axis line),
+  .post__body :global(.ls-ticks line) {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.ls-fig .ls-tick) {
+    font-size: 10px;
+  }
+
+  .post__body :global(.ls-fig .ls-tick--y) {
+    text-anchor: end;
+  }
+
+  /* Same ink-only contours as the entry's `contour` mark, so the figure and
+     the thumbnail read as one thing. */
+  .post__body :global(.ls-contour path) {
+    fill: none;
+    stroke: var(--text-0);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+  }
+
+  .post__body :global(.ls-edges line) {
+    stroke: var(--line-strong);
+    stroke-width: 0.9;
+  }
+
+  .post__body :global(.ls-arrowhead) {
+    fill: var(--line-strong);
+  }
+
+  .post__body :global(.ls-node) {
+    fill: #6a84a0;
+  }
+
+  .post__body :global(.ls-node--param) {
+    fill: #c68b60;
+  }
+
+  .post__body :global(.ls-fig .ls-var) {
+    fill: var(--text-0);
+    font-size: 18px;
+  }
+
+  .post__body :global(.ls-fig .ls-formula) {
+    fill: var(--text-1);
+    font-size: 14px;
+  }
+
+  .post__body :global(.ls-fig .ls-dots) {
+    fill: var(--text-1);
+    font-size: 16px;
+  }
+
+  .post__body :global(.ls-brace path) {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .post__body :global(.ls-gnode) {
+    fill: var(--surface-0);
+    stroke: var(--text-0);
+    stroke-width: 1.5;
+  }
+
+  .post__body :global(.ls-gnode--observed) {
+    fill: var(--surface-2);
+  }
+
+  .post__body :global(.ls-fig .ls-glabel) {
+    fill: var(--text-0);
+    font-size: 20px;
+  }
+
+  .post__body :global(.ls-gedge) {
+    fill: none;
+    stroke: var(--text-0);
+    stroke-width: 1.5;
+  }
+
+  .post__body :global(.ls-gedge--adversarial) {
+    stroke-dasharray: 5 4;
+  }
+
+  .post__body :global(.ls-garrowhead) {
+    fill: var(--text-0);
+  }
+
+  .post__body :global(.ls-fig .ls-gcaption) {
+    fill: var(--text-1);
+  }
+
+  .post__body :global(.ls-fig .ls-glegend text) {
+    text-anchor: start;
+    font-size: 10px;
+  }
+
+  /*
+   * "Ask the preceding question": three boxes feeding the model, and the
+   * dashed route that skips the two we usually take.
+   */
+  .post__body :global(.pq__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.pq__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .post__body :global(.pq-fig) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .post__body :global(.pq-fig text) {
+    font-family: var(--font-mono);
+    fill: var(--text-2);
+    font-size: 11px;
+  }
+
+  .post__body :global(.pq-box),
+  .post__body :global(.pq-model) {
+    fill: none;
+    stroke: var(--text-0);
+    stroke-width: 1.2;
+  }
+
+  .post__body :global(.pq-fig .pq-boxlabel) {
+    font-family: var(--font-sans);
+    fill: var(--text-0);
+    font-size: 12px;
+  }
+
+  .post__body :global(.pq-arrow) {
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+  }
+
+  .post__body :global(.pq-head) {
+    fill: var(--line-strong);
+  }
+
+  /* The route the post argues for is the one drawn at full ink. */
+  .post__body :global(.pq-skip) {
+    fill: none;
+    stroke: var(--text-0);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+  }
+
+  .post__body :global(.pq-fig .pq-route--skip) {
+    fill: var(--text-0);
+  }
+
+  /*
+   * The same post's bike-lock ladder: three ways to bring a model into the
+   * same purchase, each with the workflow it leaves. Rows rather than an SVG,
+   * because the quoted questions are long enough that type measured in viewBox
+   * units would come out unreadable on a phone. The rung the post argues for is the one at full ink; the other two
+   * sit at a line's weight, the way the figure above treats the route it is
+   * not recommending.
+   */
+  .post__body :global(.lk__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .post__body :global(.lk__problem) {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .post__body :global(.lk) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .post__body :global(.lk__rung) {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-1);
+  }
+
+  .post__body :global(.lk__rung--on) {
+    border-color: var(--text-0);
+    background: var(--surface-1);
+  }
+
+  .post__body :global(.lk__n) {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .post__body :global(.lk__rung--on .lk__n) {
+    color: var(--text-0);
+  }
+
+  .post__body :global(.lk__kind) {
+    margin: 0;
+    font-weight: 600;
+    font-size: var(--step--1);
+  }
+
+  .post__body :global(.lk__q) {
+    margin-top: var(--space-1);
+    margin-bottom: 0;
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--text-1);
+  }
+
+  /*
+   * The workflow behind each rung, one step per line. A filled dot is a step
+   * the model or an agent takes, an open dot one I take myself, so the number
+   * of open dots shrinking from rung to rung reads at a glance.
+   */
+  .post__body :global(.lk__flow) {
+    margin: var(--space-2) 0 0;
+    padding: var(--space-2) 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .post__body :global(.lk__step) {
+    position: relative;
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+
+  .post__body :global(.lk__step + .lk__step) {
+    margin-top: 0.15rem;
+  }
+
+  .post__body :global(.lk__step::before) {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+  }
+
+  .post__body :global(.lk__step--ai::before) {
+    border-color: var(--text-0);
+    background: var(--text-0);
+  }
+
+  .post__body :global(.lk__figure figcaption) {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  /*
+   * "What is good context?": one long thread against a column of separate
+   * new chats on the same topics. The thread uses the same message/badge look
+   * as other posts' illustrative chats (2px corners, no shadows; my messages a
+   * surface step, the model's a 1px line); three short asides carry a numbered
+   * badge that reappears inline in the payoff answer, so the connection reads
+   * without following prose. Two columns once the article column can hold
+   * them; below that, the thread stacks above the separate chats.
+   */
+  .post__body :global(.hc__figure) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+
+  .post__body :global(.hc__label) {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .post__body :global(.hc) {
+    display: grid;
+    gap: var(--space-6);
+    margin-top: var(--space-4);
+  }
+
+  @media (min-width: 46rem) {
+    .post__body :global(.hc) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-5);
+    }
+  }
+
+  .post__body :global(.hc__col-title) {
+    margin-bottom: var(--space-3);
+    font-weight: 600;
+    font-size: var(--step-0);
+  }
+
+  .post__body :global(.hc__col-num) {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 400;
+    color: var(--text-2);
+  }
+
+  .post__body :global(.hc__thread) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /* A bare divider marking where the thread moved to the next house topic. */
+  .post__body :global(.hc__head) {
+    margin: 0;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .post__body :global(.hc__collapsed) {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+    text-align: center;
+  }
+
+  .post__body :global(.hc__msg) {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-1);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+
+  .post__body :global(.hc__msg p) {
+    margin: 0;
+  }
+
+  .post__body :global(.hc__msg--me) {
+    background: var(--surface-2);
+  }
+
+  /* An aside dropped in passing, not answering anything: lighter than a reply. */
+  .post__body :global(.hc__msg--aside) {
+    background: transparent;
+    border: 1px dashed var(--line-strong);
+  }
+
+  .post__body :global(.hc__msg--ai) {
+    border: 1px solid var(--line);
+  }
+
+  /* Ties the payoff answer back to the aside it drew on. */
+  .post__body :global(.hc__ref) {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 0.25em;
+    margin: 0 0.35em 0 0;
+    border: 1px solid var(--text-0);
+    border-radius: var(--radius-1);
+    background: var(--text-0);
+    color: var(--surface-0);
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    line-height: 1.4;
+    text-align: center;
+    vertical-align: 0.05em;
+  }
+
+  /* Inside the answer the badge trails a word, so it sits tight against it. */
+  .post__body :global(.hc__msg--ai .hc__ref) {
+    margin: 0 0 0 0.15em;
+  }
+
+  .post__body :global(.hc__chats) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  /* One separate chat per topic: its own box, nothing carried over. */
+  .post__body :global(.hc__chat) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-1);
+  }
+
+  /* Marks a prompt as shortened: the real one would carry more detail. */
+  .post__body :global(.hc__more) {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+
+  .post__body :global(.hc__chat-head) {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .post__body :global(.hc__figure figcaption) {
+    margin-top: var(--space-4);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+</style>
