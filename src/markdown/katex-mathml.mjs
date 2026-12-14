@@ -44,18 +44,17 @@ function render(tex, displayMode) {
  * `\tilde` and `\hat` come out of KaTeX as `<mo>~</mo>` and `<mo>^</mo>`, the
  * last child of an `<mover accent="true">`. Browsers treat those ASCII
  * characters as stretchy accents: the tilde widens and sinks into the letter,
- * the hat grows into a tall arrowhead. The spacing accent characters (U+02DC
- * small tilde, U+02C6 modifier circumflex) with `stretchy="false"` give the
- * short accents a LaTeX reader expects. Set as an accent, the tilde still
- * touches lowercase letters, so it is set as an over-script instead
- * (`accent="false"`), which leaves a small gap as in LaTeX. `\widetilde` /
- * `\widehat` are left alone; they are meant to stretch.
+ * the hat grows into a tall arrowhead. The hat becomes U+02C6 (modifier
+ * circumflex) with `stretchy="false"`, the short hat a LaTeX reader expects.
+ * The tilde is set as an over-script (`accent="false"`) instead: it keeps a
+ * small gap above lowercase letters and still stretches to the width of the
+ * letter, so it stays visible. `\widetilde` / `\widehat` are left alone.
  */
 function shortAccents(mathml) {
   return mathml
     .replace(
       /<mover accent="true">((?:(?!<mover|<\/mover>).)*?)<mo>~<\/mo><\/mover>/gs,
-      '<mover accent="false">$1<mo stretchy="false">&#x2DC;</mo></mover>',
+      '<mover accent="false">$1<mo>~</mo></mover>',
     )
     .replaceAll('<mo>^</mo></mover>', '<mo stretchy="false">&#x2C6;</mo></mover>');
 }
