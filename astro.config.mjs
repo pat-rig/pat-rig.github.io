@@ -14,7 +14,7 @@ export default defineConfig({
    * `site` is what makes absolute URLs (canonical links, sitemaps, RSS)
    * resolve correctly at build time.
    */
-  site: 'https://pat-rig.github.io',
+  site: 'https://ml-garage.eu',
   output: 'static',
   trailingSlash: 'always',
   /*
