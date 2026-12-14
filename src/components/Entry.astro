@@ -6,9 +6,11 @@ interface Props {
   post: CollectionEntry<'blog'>;
   /** Larger title, used on the full listing pages. */
   prominent?: boolean;
+  /** Show only the kind and any status, no date. */
+  undated?: boolean;
 }
 
-const { post, prominent = false } = Astro.props;
+const { post, prominent = false, undated = false } = Astro.props;
 
 /* Month and year, matching the article pages — see the note there. */
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -31,7 +33,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
         post.data.status ? (
           <span>{post.data.status}</span>
         ) : (
-          <time datetime={post.data.date.toISOString()}>{dateFormat.format(post.data.date)}</time>
+          !undated && (
+            <time datetime={post.data.date.toISOString()}>{dateFormat.format(post.data.date)}</time>
+          )
         )
       }
     </p>

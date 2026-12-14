@@ -10,6 +10,7 @@ track: business
 mark: grid
 kind: Essay
 status: planned
+hidden: true
 ---
 
 Planned. The notes exist; the write-up does not yet.

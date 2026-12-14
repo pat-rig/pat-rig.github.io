@@ -1,0 +1,202 @@
+---
+import { Image } from 'astro:assets';
+import portrait from '../assets/portrait.jpg';
+import { SITE_NAME } from '../site';
+
+interface Props {
+  /** Optional "Now" lines: what is in progress, as plain text (no links). */
+  now?: { label: string; text: string; href?: string }[];
+}
+
+const { now } = Astro.props;
+---
+
+<section class="hero">
+  {/*
+    On phones the portrait spans the full column as a 3:2 crop anchored to the
+    top of the original, so the framing keeps its headroom. Above 40rem it
+    returns to a side column at its native 4:5 ratio. `sizes` mirrors those
+    breakpoints so the browser picks the right variant; 720w is effectively
+    the source width, which is what a 2x phone needs at full column width.
+  */}
+  <Image
+    class="hero__portrait"
+    src={portrait}
+    alt={SITE_NAME}
+    widths={[240, 480, 720]}
+    sizes="(max-width: 40rem) calc(100vw - 2rem), (max-width: 55rem) 10rem, 15rem"
+    loading="eager"
+  />
+  <div>
+    <p class="hero__kicker">Machine Learning, Data Science and AI</p>
+    <h1>
+      <span class="hero__greeting">Hello world,</span>
+      what a time to be alive!
+    </h1>
+    <p class="hero__lede">
+      An insight into my perspective on machine learning, data science and applications
+      for AI through the lens of projects that I have built.
+    </p>
+    <p class="hero__note">
+      <span class="hero__note-line">
+        Written in a personal capacity — these are my own views, not my employer’s.
+      </span>
+      <a href="#disclaimer">Full note</a>
+    </p>
+    {
+      now && (
+        <section class="hero__now" aria-labelledby="now-title">
+          <p class="hero__now-head">
+            <span class="hero__now-dot" aria-hidden="true" />
+            <span id="now-title">Happening right now</span>
+          </p>
+          <dl>
+            {now.map((n) => (
+              <div>
+                <dt>{n.label}</dt>
+                <dd>{n.href ? <a href={n.href}>{n.text}</a> : n.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    gap: var(--space-7);
+    align-items: start;
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  /* Rectangular with a hairline — no rounded avatar, no shadow (no shadows, radius <= 2px) */
+  .hero__portrait {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--line);
+  }
+
+  .hero__kicker {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .hero h1 {
+    font-size: var(--step-4);
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+  }
+
+  .hero__greeting {
+    display: block;
+  }
+
+  .hero__lede {
+    margin-top: var(--space-5);
+    font-size: var(--step-1);
+    color: var(--text-1);
+    max-width: var(--measure);
+  }
+
+  /*
+   * Not `--measure` here. That is 66ch, and `ch` scales with the element's own
+   * font size — so at --step--1 it resolves to a *narrower* box than the lede
+   * above gets, and broke the disclaimer onto a second line for the sake of
+   * its last two words. A rem cap holds the same line length regardless of
+   * type size. The sentence needs ~583px; this leaves it on one line wherever
+   * the column is wide enough, and lets it wrap normally once it isn't.
+   */
+  /* Set apart from the fixed intro: a tinted box with its own header reads as status. */
+  .hero__now {
+    margin-top: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-1);
+    border-radius: var(--radius-1);
+    font-size: var(--step--1);
+    color: var(--text-1);
+    max-width: var(--width-prose);
+  }
+
+  .hero__now-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+    font-family: var(--font-mono);
+    color: var(--text-0);
+    font-weight: 500;
+  }
+
+  .hero__now-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #c4561d;
+    align-self: center;
+  }
+
+  .hero__now dl {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .hero__now dl div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: var(--space-3);
+  }
+
+  .hero__now dt {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+
+  .hero__note {
+    margin-top: var(--space-4);
+    font-size: var(--step--1);
+    color: var(--text-2);
+    max-width: var(--width-prose);
+  }
+
+  .hero__note-line {
+    display: block;
+  }
+
+ @media (max-width: 55rem) {
+    .hero {
+      grid-template-columns: 10rem 1fr;
+      gap: var(--space-5);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .hero {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding-block: var(--space-5) var(--space-6);
+    }
+
+    .hero__portrait {
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      object-position: 50% 0%;
+      margin-bottom: var(--space-4);
+    }
+
+    .hero__kicker {
+      margin-bottom: var(--space-2);
+    }
+
+    .hero__lede {
+      margin-top: var(--space-4);
+    }
+  }
+</style>

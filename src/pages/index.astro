@@ -2,263 +2,203 @@
 import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
 import Entry from '../components/Entry.astro';
 import Disclaimer from '../components/Disclaimer.astro';
-import portrait from '../assets/portrait.jpg';
 import { SITE_NAME } from '../site';
-import { TRACKS } from '../tracks';
-import { byListingOrder } from '../ordering';
+import type { ImageMetadata } from 'astro';
+import { NOW, FEATURED, HOME_ORDER } from '../home';
 
-const posts = (await getCollection('blog')).filter((post) => !post.data.hidden).sort(byListingOrder);
+const posts = (await getCollection('blog')).filter((post) => !post.data.hidden);
 
-/** Up to three entries per track on the landing page; the rest live on /writing/. */
-const byTrack = TRACKS.map((track) => ({
-  track,
-  posts: posts.filter((post) => post.data.track === track.id),
-}));
+interface Card {
+  href?: string;
+  title: string;
+  summary: string;
+  meta: string;
+  thumb: ImageMetadata;
+  credit?: string;
+}
+
+/* Resolve the "Latest" cards; a card naming a post that is not listed is dropped. */
+const cards: Card[] = FEATURED.flatMap((f): Card[] => {
+  if ('post' in f) {
+    const post = posts.find((p) => p.id === f.post);
+    return post
+      ? [
+          {
+            href: `/writing/${post.id}/`,
+            title: post.data.title,
+            summary: post.data.summary,
+            meta: [post.data.kind, post.data.status].filter(Boolean).join(' · '),
+            thumb: f.thumb,
+          },
+        ]
+      : [];
+  }
+  return [
+    {
+      href: f.href,
+      title: f.title,
+      summary: f.summary,
+      meta: [f.kind, f.status].join(' · '),
+      thumb: f.thumb,
+      credit: f.credit,
+    },
+  ];
+});
+
+const featuredIds = new Set(FEATURED.flatMap((f) => ('post' in f ? [f.post] : [])));
+const rank = (id: string) => (HOME_ORDER.includes(id) ? HOME_ORDER.indexOf(id) : HOME_ORDER.length);
+const rest = posts
+  .filter((p) => !featuredIds.has(p.id) && p.data.status !== 'planned')
+  .sort((a, b) => rank(a.id) - rank(b.id) || b.data.date.valueOf() - a.data.date.valueOf());
 ---
 
 <BaseLayout
   title={SITE_NAME}
-  description="Machine learning, data science and business applications for AI, through the lens of projects built and perspectives formed over the years."
+  description="Machine learning, data science and applications for AI, through the lens of projects I have built."
 >
-  <section class="hero">
-    {/*
-      On phones the portrait spans the full column as a 3:2 crop anchored to the
-      top of the original, so the framing keeps its headroom. Above 40rem it
-      returns to a side column at its native 4:5 ratio. `sizes` mirrors those
-      breakpoints so the browser picks the right variant; 720w is effectively
-      the source width, which is what a 2x phone needs at full column width.
-    */}
-    <Image
-      class="hero__portrait"
-      src={portrait}
-      alt={SITE_NAME}
-      widths={[240, 480, 720]}
-      sizes="(max-width: 40rem) calc(100vw - 2rem), (max-width: 55rem) 10rem, 15rem"
-      loading="eager"
-    />
-    <div>
-      <p class="hero__kicker">Machine Learning, Data Science and Business AI</p>
-      <h1>
-        <span class="hero__greeting">Hello world,</span>
-        what a time to be alive!
-      </h1>
-      <p class="hero__lede">
-        An insight into my perspective on machine learning, data science and business
-        applications for AI through the lens of projects that I have built and perspectives
-        I have formed over the years.
-      </p>
-      <p class="hero__note">
-        <span class="hero__note-line">
-          Written in a personal capacity — these are my own views, not my employer’s.
-        </span>
-        <a href="#disclaimer">Full note</a>
-      </p>
-    </div>
+  <Hero now={NOW} />
+
+  <section class="featured" aria-labelledby="latest">
+    <h2 class="label" id="latest">Latest</h2>
+    <ul class="cards" role="list">
+      {
+        cards.map((c) => (
+          <li class:list={['card', !c.href && 'card--teaser']}>
+            {c.href ? (
+              <a class="card__img" href={c.href} tabindex="-1" aria-hidden="true">
+                <Image src={c.thumb} alt="" widths={[220, 440]} sizes="11rem" />
+              </a>
+            ) : (
+              <span class="card__img">
+                <Image src={c.thumb} alt="" widths={[220, 440]} sizes="11rem" />
+              </span>
+            )}
+            <div>
+              <p class="meta">{c.meta}</p>
+              <h3 class="card__title">{c.href ? <a href={c.href}>{c.title}</a> : c.title}</h3>
+              <p class="card__summary">{c.summary}</p>
+              {c.credit && <p class="card__credit">{c.credit}</p>}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
-  <div class="tracks">
-    {
-      byTrack.map(({ track, posts: trackPosts }) => (
-        <section class="track" id={track.id}>
-          <div class="track__head">
-            <span class="track__kicker">{track.kicker}</span>
-            <h2 class="track__title">{track.title}</h2>
-          </div>
-
-          {trackPosts.length > 0 ? (
-            <ul class="entries" role="list">
-              {trackPosts.slice(0, 3).map((post) => (
-                <Entry post={post} />
-              ))}
-            </ul>
-          ) : (
-            <p class="track__empty">Nothing published here yet.</p>
-          )}
-
-          <p class="track__more">
-            <a href={`/${track.id}/`}>{track.moreLabel}</a>
-          </p>
-        </section>
-      ))
-    }
-  </div>
+  <section class="all" aria-labelledby="more">
+    <h2 class="label" id="more">More writing</h2>
+    <ul class="grid" role="list">
+      {rest.map((post) => <Entry post={post} undated />)}
+    </ul>
+  </section>
 
   <Disclaimer />
 </BaseLayout>
 
 <style>
-  .hero {
-    display: grid;
-    grid-template-columns: 15rem 1fr;
-    gap: var(--space-7);
-    align-items: start;
-    padding-block: var(--space-6) var(--space-8);
+  .label {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--text-2);
   }
 
-  /* Rectangular with a hairline — no rounded avatar, no shadow (no shadows, radius <= 2px) */
-  .hero__portrait {
-    width: 100%;
-    height: auto;
+  .meta {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .featured {
+    border-top: 2px solid var(--text-0);
+    padding-block: var(--space-5) var(--space-7);
+  }
+
+  .cards {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-4);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-7);
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .card__img {
     display: block;
     border: 1px solid var(--line);
   }
 
-  .hero__kicker {
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    color: var(--text-2);
-    margin-bottom: var(--space-3);
+  /* The figures' white ground takes on the page colour. */
+  .card__img :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
   }
 
-  .hero h1 {
-    font-size: var(--step-4);
-    letter-spacing: -0.02em;
+  .card__title {
+    margin-top: var(--space-2);
+    font-size: var(--step-1);
+    line-height: var(--leading-tight);
+    letter-spacing: -0.01em;
     text-wrap: pretty;
   }
 
-  .hero__greeting {
-    display: block;
+  .card__title a {
+    text-decoration-color: var(--line-strong);
   }
 
-  .hero__lede {
-    margin-top: var(--space-5);
-    font-size: var(--step-1);
+  .card__summary {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
     color: var(--text-1);
-    max-width: var(--measure);
   }
 
-  /*
-   * Not `--measure` here. That is 66ch, and `ch` scales with the element's own
-   * font size — so at --step--1 it resolves to a *narrower* box than the lede
-   * above gets, and broke the disclaimer onto a second line for the sake of
-   * its last two words. A rem cap holds the same line length regardless of
-   * type size. The sentence needs ~583px; this leaves it on one line wherever
-   * the column is wide enough, and lets it wrap normally once it isn't.
-   */
-  .hero__note {
-    margin-top: var(--space-4);
-    font-size: var(--step--1);
+  .card__credit {
+    margin-top: var(--space-2);
+    font-size: 0.6875rem;
     color: var(--text-2);
-    max-width: var(--width-prose);
   }
 
-  .hero__note-line {
-    display: block;
+  .all {
+    border-top: 1px solid var(--line-strong);
+    padding-block: var(--space-5) var(--space-8);
   }
 
-  .tracks {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 2px solid var(--text-0);
-  }
-
-  .track {
-    padding-block: var(--space-6) var(--space-8);
-  }
-
-  .track:first-child {
-    padding-right: var(--space-7);
-    border-right: 1px solid var(--line);
-  }
-
-  .track:last-child {
-    padding-left: var(--space-7);
-  }
-
-  .track__head {
-    margin-bottom: var(--space-6);
-  }
-
-  .track__kicker {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    color: var(--text-2);
-    margin-bottom: var(--space-2);
-  }
-
-  .track__title {
-    font-size: var(--step-2);
-    letter-spacing: -0.01em;
-  }
-
-  .entries {
+  .grid {
     list-style: none;
     padding: 0;
-    display: flex;
-    flex-direction: column;
+    margin-top: var(--space-4);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-7);
   }
 
-  .track__empty {
-    color: var(--text-1);
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-5);
-  }
-
-  .track__more {
-    margin-top: var(--space-5);
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-  }
-
-  /* The two tracks stack below 55rem; the divider becomes horizontal. */
   @media (max-width: 55rem) {
-    .hero {
-      grid-template-columns: 10rem 1fr;
-      gap: var(--space-5);
-    }
-
-    .tracks {
+    .cards,
+    .grid {
       grid-template-columns: 1fr;
     }
 
-    .track:first-child {
-      padding-right: 0;
-      border-right: 0;
-      border-bottom: 1px solid var(--line-strong);
-    }
-
-    .track:last-child {
-      padding-left: 0;
+    .cards {
+      gap: var(--space-6);
     }
   }
 
-  /*
-   * Phones. A 10rem portrait beside the text leaves both too narrow, so the
-   * hero becomes a single column and the portrait spans it as a 3:2 crop
-   * anchored to the top of the frame. Spacing is tightened throughout so the
-   * headline is reachable without scrolling past a screen of nothing.
-   */
   @media (max-width: 40rem) {
-    .hero {
-      grid-template-columns: 1fr;
-      gap: 0;
-      padding-block: var(--space-5) var(--space-6);
-    }
-
-    .hero__portrait {
-      aspect-ratio: 3 / 2;
-      object-fit: cover;
-      object-position: 50% 0%;
-      margin-bottom: var(--space-4);
-    }
-
-    .hero__kicker {
-      margin-bottom: var(--space-2);
-    }
-
-    .hero__lede {
-      margin-top: var(--space-4);
-    }
-
-    .track {
-      padding-block: var(--space-5) var(--space-6);
-    }
-
-    .track__head {
-      margin-bottom: var(--space-4);
+    .card {
+      grid-template-columns: 7rem 1fr;
+      gap: var(--space-4);
     }
   }
 </style>

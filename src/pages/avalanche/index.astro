@@ -1,0 +1,94 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import thumb from '../../assets/thumbs/avalanche-radar.png';
+
+/*
+ * Holding page for the avalanche project until its write-up is published.
+ * Once the post is out, point the home page card at the post instead.
+ */
+---
+
+<BaseLayout
+  title="Detecting avalanches in Sentinel-1 radar"
+  description="A project on finding avalanches in free satellite radar. A project update is coming this week."
+>
+  <article class="hold">
+    <p class="hold__kicker">Project · work in progress</p>
+    <h1>Detecting avalanches in Sentinel-1 radar</h1>
+    <p class="hold__lede">
+      Free satellite radar sees the Alps every few days, through clouds and at night, but most
+      of what changes in its images is noise and snow. In this project I want to model that
+      change away to find avalanches.
+    </p>
+    <p class="hold__note">
+      A project update with the approach and first results will be published here this week.
+    </p>
+    <figure>
+      <Image src={thumb} alt="" widths={[360, 720]} sizes="18rem" />
+      <figcaption>
+        Change in Sentinel-1 radar over six days in January 2018, with the avalanches mapped by
+        the SLF outlined in black. Contains modified Copernicus Sentinel data (2018); avalanche
+        outlines © SLF, ODbL.
+      </figcaption>
+    </figure>
+    <p class="hold__back"><a href="/">Back to the start page</a></p>
+  </article>
+</BaseLayout>
+
+<style>
+  .hold {
+    max-width: var(--measure);
+    padding-block: var(--space-6) var(--space-9);
+  }
+
+  .hold__kicker {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--text-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .hold h1 {
+    font-size: var(--step-3);
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+  }
+
+  .hold__lede {
+    margin-top: var(--space-5);
+    font-size: var(--step-1);
+    color: var(--text-1);
+  }
+
+  .hold__note {
+    margin-top: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-1);
+    border-radius: var(--radius-1);
+  }
+
+  figure {
+    margin-top: var(--space-6);
+    max-width: 18rem;
+  }
+
+  figure :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  figcaption {
+    margin-top: var(--space-2);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+
+  .hold__back {
+    margin-top: var(--space-7);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+</style>
