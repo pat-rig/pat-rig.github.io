@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Entry from '../../components/Entry.astro';
 import { TRACKS, type Track } from '../../tracks';
 import { byListingOrder } from '../../ordering';
+import { FEATURED } from '../../home';
 
 /**
  * One listing page per track: /data-science/ and /business/. Each shows only
@@ -27,6 +28,9 @@ const posts = (await getCollection('blog'))
   .filter((post) => post.data.track === track.id && !post.data.hidden)
   .sort(byListingOrder);
 
+/* Work shown on the start page without a post yet: listed first on its topic page. */
+const items = FEATURED.flatMap((f) => ('track' in f && f.track === track.id ? [f] : []));
+
 const other = TRACKS.find((t) => t.id !== track.id);
 ---
 
@@ -38,8 +42,11 @@ const other = TRACKS.find((t) => t.id !== track.id);
   </section>
 
   {
-    posts.length > 0 ? (
+    posts.length + items.length > 0 ? (
       <ul class="entries" role="list">
+        {items.map((item) => (
+          <Entry item={item} prominent />
+        ))}
         {posts.map((post) => (
           <Entry post={post} prominent />
         ))}

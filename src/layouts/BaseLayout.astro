@@ -14,6 +14,7 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 
 import { GOATCOUNTER_ENDPOINT, SITE_NAME } from '../site';
+import { TRACKS } from '../tracks';
 
 interface Props {
   title: string;
@@ -84,12 +85,6 @@ const pageTitle = title === SITE_NAME ? title : `${title} — ${SITE_NAME}`;
     <div class="shell">
       <header class="masthead">
         <a class="masthead__name" href="/">{SITE_NAME}</a>
-        <nav aria-label="Primary">
-          <ul class="masthead__nav">
-            <li><a href="/data-science/">ML &amp; Data Science</a></li>
-            <li><a href="/business/">AI at Work</a></li>
-          </ul>
-        </nav>
       </header>
 
       <main id="main">
@@ -97,6 +92,23 @@ const pageTitle = title === SITE_NAME ? title : `${title} — ${SITE_NAME}`;
       </main>
 
       <footer class="colophon">
+        {/*
+          The topic listings, at the foot of every page rather than in the
+          masthead: the start page leads with the newest work, and the two
+          listings are for readers who want everything on one side.
+        */}
+        <nav class="colophon__nav" aria-label="All writing by topic">
+          <span>All writing by topic</span>
+          <ul>
+            {
+              TRACKS.map((t) => (
+                <li>
+                  <a href={`/${t.id}/`}>{t.title}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
         {/*
           Points at the profile, not this repo — so the wording can no longer
           say "Source on", which promises the repository specifically.
@@ -157,14 +169,6 @@ const pageTitle = title === SITE_NAME ? title : `${title} — ${SITE_NAME}`;
     text-underline-offset: 0.18em;
   }
 
-  .masthead__nav {
-    display: flex;
-    gap: var(--space-5);
-    list-style: none;
-    padding: 0;
-    font-size: var(--step--1);
-    color: var(--text-1);
-  }
 
   .colophon {
     margin-top: var(--space-9);
@@ -172,5 +176,26 @@ const pageTitle = title === SITE_NAME ? title : `${title} — ${SITE_NAME}`;
     border-top: 1px solid var(--line);
     font-size: var(--step--1);
     color: var(--text-1);
+  }
+
+  .colophon__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-5);
+    margin-bottom: var(--space-3);
+  }
+
+  .colophon__nav span {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+
+  .colophon__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    list-style: none;
+    padding: 0;
   }
 </style>

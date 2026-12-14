@@ -29,9 +29,9 @@ export const TRACKS: readonly Track[] = [
   {
     id: 'business',
     kicker: 'shorter',
-    title: 'AI at Work',
+    title: 'LLMs in Practice',
     description:
-      'Short pieces on using language models well at work — where they pay off, and where they do not.',
-    moreLabel: 'All writing on AI at work',
+      'Short pieces on using language models well in practice: where they pay off, and where they do not.',
+    moreLabel: 'All writing on LLMs in practice',
   },
 ];

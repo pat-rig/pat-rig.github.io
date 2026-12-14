@@ -1,16 +1,40 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import Mark from './Mark.astro';
+import Mark, { type MarkName } from './Mark.astro';
 
-interface Props {
-  post: CollectionEntry<'blog'>;
+/** An entry that is not a post: it carries its own text and link. */
+export interface EntryItem {
+  href: string;
+  title: string;
+  summary: string;
+  kind: string;
+  status: string;
+  mark: MarkName;
+}
+
+type Props = (
+  | { post: CollectionEntry<'blog'>; item?: undefined }
+  | { item: EntryItem; post?: undefined }
+) & {
   /** Larger title, used on the full listing pages. */
   prominent?: boolean;
   /** Show only the kind and any status, no date. */
   undated?: boolean;
-}
+};
 
-const { post, prominent = false, undated = false } = Astro.props;
+const { post, item, prominent = false, undated = false } = Astro.props;
+
+const e = post
+  ? {
+      href: `/writing/${post.id}/`,
+      title: post.data.title,
+      summary: post.data.summary,
+      kind: post.data.kind,
+      status: post.data.status,
+      mark: post.data.mark,
+      date: post.data.date,
+    }
+  : { ...item!, date: undefined };
 
 /* Month and year, matching the article pages — see the note there. */
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -21,21 +45,20 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 ---
 
 <li class:list={['entry', prominent && 'entry--prominent']}>
-  <Mark name={post.data.mark} />
+  <Mark name={e.mark} />
   <div>
     <h3 class="entry__title">
-      <a href={`/writing/${post.id}/`}>{post.data.title}</a>
+      <a href={e.href}>{e.title}</a>
     </h3>
-    <p class="entry__summary">{post.data.summary}</p>
+    <p class="entry__summary">{e.summary}</p>
     <p class="entry__meta">
-      {post.data.kind && <span>{post.data.kind}</span>}
+      {e.kind && <span>{e.kind}</span>}
       {
-        post.data.status ? (
-          <span>{post.data.status}</span>
+        e.status ? (
+          <span>{e.status}</span>
         ) : (
-          !undated && (
-            <time datetime={post.data.date.toISOString()}>{dateFormat.format(post.data.date)}</time>
-          )
+          !undated &&
+          e.date && <time datetime={e.date.toISOString()}>{dateFormat.format(e.date)}</time>
         )
       }
     </p>

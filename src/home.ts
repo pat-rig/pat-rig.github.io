@@ -1,4 +1,6 @@
 import type { ImageMetadata } from 'astro';
+import type { TrackId } from './tracks';
+import type { MarkName } from './components/Mark.astro';
 import avalancheThumb from './assets/thumbs/avalanche-radar.png';
 import miscalibrationThumb from './assets/thumbs/hidden-miscalibration.png';
 
@@ -9,7 +11,6 @@ import miscalibrationThumb from './assets/thumbs/hidden-miscalibration.png';
 
 /** The "Happening right now" box. Plain text unless there is a page to link. */
 export const NOW: { label: string; text: string; href?: string }[] = [
-  // Link to the avalanche post once it is published.
   { label: 'Working on', text: 'Detecting avalanches in Sentinel-1 radar images' },
   {
     label: 'Under review',
@@ -35,6 +36,9 @@ export type Featured =
       kind: string;
       status: string;
       href: string;
+      /** Listed on this topic page too, with this mark. */
+      track: TrackId;
+      mark: MarkName;
       thumb: ImageMetadata;
       /** Attribution for the image, required by its data licences. */
       credit: string;
@@ -48,6 +52,8 @@ export const FEATURED: Featured[] = [
     kind: 'Project',
     status: 'work in progress',
     href: '/avalanche/',
+    track: 'data-science',
+    mark: 'contour',
     thumb: avalancheThumb,
     credit:
       'Image: contains modified Copernicus Sentinel data (2018); avalanche outlines © SLF, ODbL.',
