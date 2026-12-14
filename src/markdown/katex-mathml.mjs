@@ -46,12 +46,17 @@ function render(tex, displayMode) {
  * characters as stretchy accents: the tilde widens and sinks into the letter,
  * the hat grows into a tall arrowhead. The spacing accent characters (U+02DC
  * small tilde, U+02C6 modifier circumflex) with `stretchy="false"` give the
- * short accents a LaTeX reader expects. `\widetilde` / `\widehat` are left
- * alone; they are meant to stretch.
+ * short accents a LaTeX reader expects. Set as an accent, the tilde still
+ * touches lowercase letters, so it is set as an over-script instead
+ * (`accent="false"`), which leaves a small gap as in LaTeX. `\widetilde` /
+ * `\widehat` are left alone; they are meant to stretch.
  */
 function shortAccents(mathml) {
   return mathml
-    .replaceAll('<mo>~</mo></mover>', '<mo stretchy="false">&#x2DC;</mo></mover>')
+    .replace(
+      /<mover accent="true">((?:(?!<mover|<\/mover>).)*?)<mo>~<\/mo><\/mover>/gs,
+      '<mover accent="false">$1<mo stretchy="false">&#x2DC;</mo></mover>',
+    )
     .replaceAll('<mo>^</mo></mover>', '<mo stretchy="false">&#x2C6;</mo></mover>');
 }
 
