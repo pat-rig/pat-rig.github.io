@@ -84,6 +84,11 @@ const blog = defineCollection({
      * rendering nothing — the post template maps these names to components.
      */
     viz: z.enum(['agent-leap']).optional(),
+    /**
+     * A banner above the title for something the reader should know before
+     * reading, e.g. that the paper behind the post is still under review.
+     */
+    notice: z.object({ label: z.string(), text: z.string() }).optional(),
     /** Optional short status shown in the entry meta, e.g. "collecting data". */
     status: z.string().optional(),
     /** Optional kind label shown in the entry meta, e.g. "Project", "Publication". */

@@ -60,6 +60,14 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   <div class:list={['layout', showToc && 'layout--toc']}>
     <article class="post">
       <header class="post__head">
+        {
+          post.data.notice && (
+            <p class="post__notice">
+              <span class="post__notice-label">{post.data.notice.label}</span>
+              <span>{post.data.notice.text}</span>
+            </p>
+          )
+        }
         <h1>{post.data.title}</h1>
         <div class="post__meta">
           <time datetime={post.data.date.toISOString()}>
@@ -290,6 +298,29 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   .post__repo {
     margin-top: var(--space-3);
     font-size: var(--step--1);
+  }
+
+  /* Set off as a quiet band: a tint and a left rule, mono label, sans text. */
+  .post__notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: baseline;
+    margin-bottom: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-1);
+    border-left: 3px solid var(--line-strong);
+    border-radius: var(--radius-1);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-1);
+    text-wrap: pretty;
+  }
+
+  .post__notice-label {
+    font-family: var(--font-mono);
+    color: var(--text-0);
+    font-weight: 600;
   }
 
   /* Vertical rhythm for prose comes from the space scale, not from margins
