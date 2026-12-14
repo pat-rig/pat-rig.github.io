@@ -31,11 +31,28 @@ import { defineMdastPlugin } from 'satteri';
  * — invisible to us, and blocked by the CSP for readers.
  */
 function render(tex, displayMode) {
-  return katex.renderToString(tex, {
-    output: 'mathml',
-    displayMode,
-    throwOnError: true,
-  });
+  return shortAccents(
+    katex.renderToString(tex, {
+      output: 'mathml',
+      displayMode,
+      throwOnError: true,
+    }),
+  );
+}
+
+/**
+ * `\tilde` and `\hat` come out of KaTeX as `<mo>~</mo>` and `<mo>^</mo>`, the
+ * last child of an `<mover accent="true">`. Browsers treat those ASCII
+ * characters as stretchy accents: the tilde widens and sinks into the letter,
+ * the hat grows into a tall arrowhead. The spacing accent characters (U+02DC
+ * small tilde, U+02C6 modifier circumflex) with `stretchy="false"` give the
+ * short accents a LaTeX reader expects. `\widetilde` / `\widehat` are left
+ * alone; they are meant to stretch.
+ */
+function shortAccents(mathml) {
+  return mathml
+    .replaceAll('<mo>~</mo></mover>', '<mo stretchy="false">&#x2DC;</mo></mover>')
+    .replaceAll('<mo>^</mo></mover>', '<mo stretchy="false">&#x2C6;</mo></mover>');
 }
 
 export default defineMdastPlugin({
