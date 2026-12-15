@@ -27,7 +27,7 @@ physics-based and machine-learning models can be combined, and how to evaluate
 any of it when the data are incomplete. This post is a first overview of how I
 understand the situation so far.
 
-## The avalanches nobody sees
+## Gaps in avalanche records
 
 Avalanche research builds on records of where and when avalanches came down.
 Whether a slope releases depends on how the snowpack, the terrain and the
@@ -52,7 +52,7 @@ It could serve for the step of screening: flag candidate slopes after every
 pass, in any weather, so that high-resolution optical images, which are
 commercial and costly, are only needed where there is something to confirm.
 
-## What radar sees, and how avalanches are found today
+## Avalanche detection with radar: current methods
 
 Settled snow is smooth and returns little energy to the satellite. Avalanche
 debris is rough and lumpy, so it scatters more back and appears brighter.
@@ -95,7 +95,7 @@ between, or how the same slope usually behaves. My approach starts from these
 two points. It first learns what is normal from radar images without any
 labels, and it sees the context around each pass.
 
-### What a rule cannot know, but a model could learn
+### Fixed rules do not use all available context
 
 Most of what changes between two radar passes is not avalanches. Figure 2
 shows three things that make them hard to find, measured around Davos in the
@@ -173,7 +173,7 @@ post I built twelve areas of 24 x 24 km: seven from the January 2018 storm,
 used for building and tuning, and five from the January 2019 storm, set aside
 as a test.
 
-## How do you know a map finds avalanches?
+## Evaluation with incomplete labels
 
 Avalanches go unmapped, records lean towards roads and ski areas, slopes
 vanish in the radar's shadow, clouds hide whole weeks from optical sensors,
@@ -234,7 +234,7 @@ should find nothing. Only what it finds in the storm week but not in the quiet
 week counts. I also compare maps at the same flagged area, because a map that
 flags large patches touches more outlines by chance.
 
-## Learning what normal looks like
+## A two-stage model
 
 The approach I am testing has two stages (Fig. 5). The first learns what the
 next radar pass should look like, from everything known before it: the
@@ -294,7 +294,7 @@ tiles. **c** The real Sentinel-2 image five days later. Red: avalanches
 mapped by the SLF. Contains modified Copernicus Sentinel data (2019);
 TerraMind 1.0 (IBM, ESA; Apache 2.0).*
 
-## Against the expert rule
+## Comparison with the expert rule
 
 The second stage, a detector trained on the 2018 storm, beat the expert rule
 on that storm: 31% of the avalanches found against 25% (median over all
@@ -325,7 +325,7 @@ the rule's map to a detector as one more input was not enough to fix this. The
 model probably has to be forced to respect such constraints, for example by
 starting from the expert rule and learning only where to correct it.
 
-## Where this stands
+## Conclusion and next steps
 
 This was a first screening. So far, the context in the data cube helps to
 forecast the radar, and a simple surprise map makes the radar a little easier
