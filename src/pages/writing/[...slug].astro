@@ -407,6 +407,18 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     max-height: none;
   }
 
+  /* An embedded interactive page uses the full layout width, not the text column. */
+  .post__body :global(iframe) {
+    display: block;
+    width: min(var(--width-wide), 100vw - 2 * var(--gutter));
+    height: min(48rem, 92vh);
+    margin-block: var(--space-5);
+    border: 1px solid var(--line-strong);
+    position: relative; /* in front of the sticky contents list */
+    z-index: 1;
+    background: var(--surface-0);
+  }
+
   /* The italic line following a figure is its caption. */
   .post__body :global(p:has(> img) + p) {
     margin-top: var(--space-3);

@@ -70,6 +70,7 @@ export const FEATURED: Featured[] = [
  */
 export const HOME_ORDER = [
   'well-calibrated-predictors',
+  'cleanup-from-space',
   'benchmarking-retinal-vessel-segmentation',
   'vae-loss-statistical-dependencies',
   'microbiome-project',

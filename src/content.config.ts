@@ -16,6 +16,7 @@ const MARKS = [
   'vessels',
   'microbe',
   'sigma',
+  'satellite',
 ] as const;
 
 const blog = defineCollection({
