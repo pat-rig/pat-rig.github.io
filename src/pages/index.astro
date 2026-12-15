@@ -32,6 +32,7 @@ const cards: Card[] = FEATURED.flatMap((f): Card[] => {
             summary: post.data.summary,
             meta: [post.data.kind, post.data.status].filter(Boolean).join(' · '),
             thumb: f.thumb,
+            credit: f.credit,
           },
         ]
       : [];

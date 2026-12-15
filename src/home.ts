@@ -11,7 +11,11 @@ import miscalibrationThumb from './assets/thumbs/hidden-miscalibration.png';
 
 /** The "Happening right now" box. Plain text unless there is a page to link. */
 export const NOW: { label: string; text: string; href?: string }[] = [
-  { label: 'Working on', text: 'Detecting avalanches in Sentinel-1 radar images' },
+  {
+    label: 'Working on',
+    text: 'Detecting avalanches in Sentinel-1 radar images',
+    href: '/writing/avalanche-radar/',
+  },
   {
     label: 'Under review',
     text: 'A screen for hidden miscalibration, MIDL 2027',
@@ -29,7 +33,12 @@ export const NOW: { label: string; text: string; href?: string }[] = [
  * holding page that says so.
  */
 export type Featured =
-  | { post: string; thumb: ImageMetadata }
+  | {
+      post: string;
+      thumb: ImageMetadata;
+      /** Attribution for the image, where its data licences require one. */
+      credit?: string;
+    }
   | {
       title: string;
       summary: string;
@@ -46,14 +55,7 @@ export type Featured =
 
 export const FEATURED: Featured[] = [
   {
-    title: 'Detecting avalanches in Sentinel-1 radar',
-    summary:
-      'Free satellite radar sees the Alps every few days, through clouds and at night, but most of what changes in its images is noise and snow. A project update on how I want to model that change away to find avalanches is coming this week.',
-    kind: 'Project',
-    status: 'work in progress',
-    href: '/avalanche/',
-    track: 'data-science',
-    mark: 'contour',
+    post: 'avalanche-radar',
     thumb: avalancheThumb,
     credit:
       'Image: contains modified Copernicus Sentinel data (2018); avalanche outlines © SLF, ODbL.',

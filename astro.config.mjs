@@ -31,6 +31,8 @@ export default defineConfig({
      * stays alive rather than 404ing for anyone holding the link.
      */
     '/writing/elbo-from-the-ground-up': '/writing/splitting-a-latent-space-on-purpose/',
+    /* Holding page of the avalanche project, until its post was out. */
+    '/avalanche': '/writing/avalanche-radar/',
   },
   /*
    * Sätteri is Astro's default Markdown processor and is named here only to

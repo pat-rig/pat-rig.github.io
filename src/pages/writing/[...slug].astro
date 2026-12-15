@@ -402,6 +402,11 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     mix-blend-mode: multiply;
   }
 
+  /* A 2 x 2 figure with small labels: let it use the full column, not the height cap. */
+  .post__body :global(img[src*='cycle-gotthard-2018']) {
+    max-height: none;
+  }
+
   /* The italic line following a figure is its caption. */
   .post__body :global(p:has(> img) + p) {
     margin-top: var(--space-3);
