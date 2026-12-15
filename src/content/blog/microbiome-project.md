@@ -2,9 +2,10 @@
 title: Variance is not information
 date: 2022-02-18
 summary: >-
-  Microbiome data has more variables than any analysis can hold. A research
-  project on 18,000 samples compared three ways of reducing them, and found
-  why the most familiar one, PCA, is the wrong tool for this data.
+  A sample of the bacteria living in our body is described by more than ten
+  thousand variables, too many for most analyses. We compared three methods for
+  reducing that number on about 18,000 samples. The most common one, PCA, loses
+  information that matters for predicting bowel disease.
 tags: [dimensionality-reduction, embeddings, microbiome]
 track: data-science
 mark: microbe

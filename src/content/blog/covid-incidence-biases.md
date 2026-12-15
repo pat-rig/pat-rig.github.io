@@ -2,9 +2,10 @@
 title: Three biases in the Covid incidence statistic
 date: 2021-10-04
 summary: >-
-  German lockdown law tied contact rules to one number, with the same
-  threshold everywhere. Three ways that number misread the thing it was
-  standing in for.
+  During the Covid pandemic, contact restrictions in Germany depended on the
+  number of positive tests per 100,000 people. The same number could mean very
+  different things for hospitals, depending on how much was tested, how full
+  intensive care already was and how many people were vaccinated.
 tags: [statistics, public-policy, measurement]
 track: data-science
 mark: virus

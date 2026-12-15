@@ -2,8 +2,9 @@
 title: Ask the preceding question
 date: 2026-09-15
 summary: >-
-  Most questions we put to a model already contain a solution. Stating the
-  problem instead costs one sentence, and lets the model judge the solution too.
+  When we ask a model for help, we often ask about one specific aspect of a
+  problem. Why not describe the entire problem and let the model figure out
+  whether this aspect is the right one to address?
 tags: [llm-applications]
 track: business
 mark: fork

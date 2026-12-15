@@ -3,8 +3,8 @@ title: From satellite radar to a clean-up plan
 date: 2026-12-15
 summary: >-
   After heavy strikes on a town, someone has to decide where to start cleaning
-  up. A weekend project from the CASSINI Hackathon, and an interactive map that
-  shows what open satellite, building and weather data can contribute.
+  up. Open satellite, building and weather data can help with that decision. An
+  interactive map for Irpin, Ukraine.
 tags: [remote-sensing, sentinel-1, copernicus, hackathon]
 track: data-science
 mark: satellite

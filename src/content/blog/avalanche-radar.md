@@ -2,10 +2,10 @@
 title: What can satellite radar tell us about avalanches? A preview
 date: 2026-12-15
 summary: >-
-  Free radar images see the Alps every six days, through clouds and at night.
-  Most of what changes in them is not avalanches. A preview of how much
-  avalanche information is hidden behind that variation, and how far machine
-  learning gets at recovering it.
+  Satellite radar records the Alps every few days, also at night and through
+  clouds. Avalanches leave traces in these images, but the images also change
+  for other reasons, such as changes in the snowpack. How well can avalanches be
+  found this way, and how far does machine learning help?
 tags: [remote-sensing, sentinel-1, self-supervised, avalanches]
 track: data-science
 mark: contour

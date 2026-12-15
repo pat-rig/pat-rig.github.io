@@ -2,10 +2,10 @@
 title: Calibrated on average, miscalibrated for hidden subgroups
 date: 2026-12-12
 summary: >-
-  A medical image classifier can be well calibrated on average and still over-
-  or underestimate the risk for a group of patients that no recorded attribute
-  describes. A short version of our MIDL 2027 submission: why this happens, how
-  we screen for it, and what we found in a published chest X-ray classifier.
+  An AI model for medical images can estimate risks correctly on average and
+  still be too high or too low for a group of patients that nobody has recorded
+  as a group. We developed a way to search for such groups and tested it on a
+  published model for chest X-rays. Submitted to the conference MIDL 2027.
 tags: [calibration, medical-imaging, hypothesis-testing, publication]
 track: data-science
 mark: distribution

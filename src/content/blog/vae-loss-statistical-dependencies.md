@@ -2,9 +2,11 @@
 title: A VAE loss that enforces statistical dependencies
 date: 2022-08-26
 summary: >-
-  The mathematics behind pushing information around a latent space — the
-  mutual-information term the CS-VAE uses, derived in full, and a
-  conditional version of it that says which subspaces may share what.
+  Some AI models can edit one property of an image, for example the stage of a
+  disease in a scan. If that property often occurs together with another one in
+  the training data, the edit may change both. In my master's thesis I developed
+  a training objective designed to avoid that. Here is the mathematics behind
+  it.
 tags: [vae, loss-functions]
 track: data-science
 mark: sigma

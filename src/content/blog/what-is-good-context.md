@@ -2,9 +2,9 @@
 title: What is good context?
 date: 2026-10-19
 summary: >-
-  For a holiday, the relevant context is obvious: put all the documents in one
-  folder. For most other questions you cannot tell in advance which fact will
-  matter, so I tell the whole story in one conversation instead.
+  A language model can give better answers when it knows your situation, but it
+  is often hard to say in advance which details matter. So I keep one long
+  conversation about a project instead of asking many separate questions.
 tags: [llm-applications]
 track: business
 mark: network

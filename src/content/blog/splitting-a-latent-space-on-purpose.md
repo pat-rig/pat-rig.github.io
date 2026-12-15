@@ -2,9 +2,10 @@
 title: Splitting a latent space on purpose
 date: 2021-06-28
 summary: >-
-  Trustworthiness again, but not in a classifier's output this time — in what
-  a latent-variable model is built to represent in the first place, and a
-  seminar project that split a VAE's latent code on purpose.
+  Some AI models compress an image into a short list of numbers. Changing these
+  numbers changes the image, but by default each of them mixes many properties.
+  With an additional training objective, a chosen property can be stored
+  separately from the rest.
 tags: [vae, variational-inference]
 track: data-science
 mark: contour

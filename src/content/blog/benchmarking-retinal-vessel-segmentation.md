@@ -2,9 +2,10 @@
 title: Benchmarking segmentation models for retinal vessel segmentation
 date: 2024-06-21
 summary: >-
-  Clinics differ in cameras, lighting and patients, so a model validated in one
-  is asked to hold up in all the others. We varied those conditions
-  deliberately to find out which of them actually move performance.
+  Images of the retina differ between clinics, because the cameras, the image
+  quality and the patients differ. We tested how well five models for detecting
+  blood vessels cope with such differences, and which differences affect the
+  results most.
 tags: [segmentation, benchmarking, robustness, domain-shift]
 track: data-science
 mark: vessels

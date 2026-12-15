@@ -2,8 +2,9 @@
 title: The range, not the speed
 date: 2026-09-07
 summary: >-
-  Coding agents did not make my work faster so much as make it reach further.
-  An animation of how much further, and a note on what the trip still costs.
+  With coding agents I can build things that were out of reach for me before,
+  such as web apps and cloud services. It still costs time and money, so I have
+  to choose what is worth building. With a short animation.
 tags: [llm-applications, agents]
 track: business
 mark: fork

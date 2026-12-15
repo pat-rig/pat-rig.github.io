@@ -2,9 +2,10 @@
 title: An argument for well-calibrated predictors in high-risk applications
 date: 2024-07-03
 summary: >-
-  A model that says 70% should be right 70% of the time. That property lets you
-  estimate how well a model is doing without ever seeing a label — and that is
-  what our MIDL 2024 paper is built on.
+  When a model reports 70% confidence, it should be right in about 70% of such
+  cases. This is called calibration. With a well-calibrated model, you can
+  estimate how well it performs without labelled data, for example when it
+  analyses retinal images.
 tags: [calibration, segmentation, publication]
 track: data-science
 mark: distribution
