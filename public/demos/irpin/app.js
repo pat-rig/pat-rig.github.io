@@ -14,7 +14,7 @@ const RT = {
   stop: ['✕', 'High-dust day', 'Dry rubble, strong wind or both. Moving broken roof sheets today would spread the most dust, so better leave them alone.'],
   wait: ['☂', 'Heavy rain', 'Too wet to work. The next calm day is often a good one.'] };
 const PK = { hospital: ['H', 'Hospital'], clinic: ['C', 'Clinic'], school: ['S', 'School'], kindergarten: ['K', 'Kindergarten'], fire: ['F', 'Fire station'], care: ['A', 'Care home'] };
-const st = { step: 0, radar: 'areas', day: W.findIndex(d => d.d === '2022-04-18'), sort: 'rk_a', area: null, flat: innerWidth <= 860 };
+const st = { step: 0, radar: 'radar', day: W.findIndex(d => d.d === '2022-04-18'), sort: 'rk_a', area: null, flat: innerWidth <= 860 };
 const dstr = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const dir = a => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(a / 45) % 8];
 
