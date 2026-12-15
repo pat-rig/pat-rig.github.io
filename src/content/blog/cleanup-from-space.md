@@ -1,5 +1,5 @@
 ---
-title: Planning a clean-up from space
+title: From satellite radar to a clean-up plan
 date: 2026-12-15
 summary: >-
   After heavy strikes on a town, someone has to decide where to start cleaning

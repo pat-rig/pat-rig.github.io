@@ -172,7 +172,7 @@ function go(i, keep) {
   history.replaceState(null, '', `#${i + 1}`); $('#full').href = `index.html#${i + 1}`; if (!keep) i === 5 ? zoomArea() : map.fitBounds(home().bounds, home().opts);
 }
 $('#steps').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.n); };
-if (new URLSearchParams(location.search).has('embed')) { $('#full').hidden = false; $('#app').classList.add('embed'); }
+if (new URLSearchParams(location.search).has('embed')) { $('#full').hidden = false; $('#back').hidden = true; $('#app').classList.add('embed'); }
 $('#prev').onclick = () => go(st.step - 1); $('#next').onclick = () => go((st.step + 1) % steps.length);
 $('#steps').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const i = (st.step + d + steps.length) % steps.length; go(i); $(`#steps [data-n="${i}"]`).focus(); } };
 $('#legend').onclick = e => e.target.closest('.t') && $('#legend').classList.toggle('min');
